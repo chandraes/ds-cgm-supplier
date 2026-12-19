@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\StarSender;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,7 +15,7 @@ class InvoiceTagihan extends Model
 
     protected $appends = ['nf_nilai_tagihan', 'nf_dibayar', 'nf_sisa_tagihan', 'pengeluaran', 'profit', 'profit_akhir', 'nf_profit_akhir',
         'bulan_akhir', 'tahun_akhir', 'balance', 'nf_balance', 'id_estimasi_pembayaran', 'nf_nilai_ppn', 'nf_nilai_pph',
-         'ppn_masukan', 'nf_ppn_masukan', 'total_tagihan', 'nf_total_tagihan', 'nf_profit_simpan', 'profis_simpan'];
+        'ppn_masukan', 'nf_ppn_masukan', 'total_tagihan', 'nf_total_tagihan', 'nf_profit_simpan', 'profis_simpan'];
 
     public function getNfNilaiPphAttribute()
     {
@@ -87,6 +86,7 @@ class InvoiceTagihan extends Model
     {
         $profitSimpan = (float) ($this->project->profit_simpan ?? 0);
         $profitSimpan = $this->profit * ($profitSimpan / 100);
+
         return $profitSimpan;
     }
 
@@ -313,7 +313,7 @@ class InvoiceTagihan extends Model
                 "Sisa PPn Masukan : \n".
                 'Rp. '.number_format($invoice->ppn_masukan, 0, ',', '.')."\n\n".
                 "Profit Project : \n".
-                'Rp. '.number_format($invoice->profit-$invoice->profit_simpan, 0, ',', '.')."\n\n".
+                'Rp. '.number_format($invoice->profit - $invoice->profit_simpan, 0, ',', '.')."\n\n".
                 "Invoice : \n".
                 'Rp. '.number_format($tsi, 0, ',', '.')."\n\n".
                 "Terima kasih 🙏🙏🙏\n";
@@ -429,8 +429,6 @@ class InvoiceTagihan extends Model
                     ]);
                 }
 
-
-
             }
 
             DB::commit();
@@ -447,11 +445,8 @@ class InvoiceTagihan extends Model
 
         }
 
-        $dbGroup = new GroupWa;
-        $group = $dbGroup->where('untuk', 'kas-besar')->first();
-
         foreach ($pesan as $p) {
-            $dbGroup->sendWa($group->nama_group,$p);
+            GroupWa::notify('kas-besar', $p);
             usleep(100000);
         }
 
@@ -594,21 +589,6 @@ class InvoiceTagihan extends Model
         return $store;
     }
 
-    private function sendWa($pesan)
-    {
-        $group = GroupWa::where('untuk', 'kas-besar')->first();
-        $send = new StarSender($group->nama_group, $pesan);
-        $res = $send->sendGroup();
-
-        $status = ($res == 'true') ? 1 : 0;
-
-        PesanWa::create([
-            'pesan' => $pesan,
-            'tujuan' => $group->nama_group,
-            'status' => $status,
-        ]);
-    }
-
     private function devidenProject(InvoiceTagihan $invoice)
     {
         $rp = Rekening::where('untuk', 'pengelola')->first();
@@ -661,7 +641,7 @@ class InvoiceTagihan extends Model
         }
 
         // 4. Penambal selisih sekarang bekerja sempurna karena membandingkan sesama Integer
-        if (!empty($data)) {
+        if (! empty($data)) {
             $total = array_sum(array_column($data, 'nominal'));
             if ($total > $profit) {
                 $data[0]['nominal'] -= ($total - $profit);
@@ -725,7 +705,7 @@ class InvoiceTagihan extends Model
         }
 
         // 4. Penambal selisih bagi rugi
-        if (!empty($data)) {
+        if (! empty($data)) {
             $total = array_sum(array_column($data, 'nominal'));
             if ($total > $profit) {
                 $data[0]['nominal'] -= ($total - $profit);
@@ -817,7 +797,7 @@ class InvoiceTagihan extends Model
             ];
         }
 
-        $this->sendWa($pesan);
+        GroupWa::notify('kas-besar', $pesan);
 
         return $result;
 

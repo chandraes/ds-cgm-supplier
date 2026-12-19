@@ -47,25 +47,21 @@ class FormLabaSimpanController extends Controller
             'nominal' => $data['nominal'],
         ]);
 
-        $group = GroupWa::where('untuk', 'kas-besar')->first();
+        $pesan = "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n".
+            "*Form Laba Disimpan (Dana Masuk)*\n".
+            "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n\n".
+            'Uraian :  '.$store->uraian."\n".
+            'Nilai :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
+            "Disimpan ke rek:\n\n".
+            'Bank      : '.$store->bank."\n".
+            'Nama    : '.$store->nama_rek."\n".
+            'No. Rek : '.$store->no_rek."\n\n".
+            "==========================\n".
+            "Sisa Saldo Laba Simpan : \n".
+            'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
+            "Terima kasih 🙏🙏🙏\n";
 
-        if ($group) {
-            $pesan = "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n".
-                "*Form Laba Disimpan (Dana Masuk)*\n".
-                "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n\n".
-                'Uraian :  '.$store->uraian."\n".
-                'Nilai :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
-                "Disimpan ke rek:\n\n".
-                'Bank      : '.$store->bank."\n".
-                'Nama    : '.$store->nama_rek."\n".
-                'No. Rek : '.$store->no_rek."\n\n".
-                "==========================\n".
-                "Sisa Saldo Laba Simpan : \n".
-                'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
-                "Terima kasih 🙏🙏🙏\n";
-
-            $group->sendWa($group->nama_group, $pesan);
-        }
+        GroupWa::notify('kas-besar', $pesan);
 
         DB::commit();
 
@@ -109,25 +105,21 @@ class FormLabaSimpanController extends Controller
             'no_rek' => $data['no_rek'],
         ]);
 
-        $group = GroupWa::where('untuk', 'kas-besar')->first();
+        $pesan = "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
+            "*Form Laba Disimpan (Dana Keluar)*\n".
+            "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n\n".
+            'Uraian :  '.$store->uraian."\n".
+            'Nilai :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
+            "Ditransfer ke rek:\n\n".
+            'Bank      : '.$store->bank."\n".
+            'Nama    : '.$store->nama_rek."\n".
+            'No. Rek : '.$store->no_rek."\n\n".
+            "==========================\n".
+            "Sisa Saldo Laba Simpan : \n".
+            'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
+            "Terima kasih 🙏🙏🙏\n";
 
-        if ($group) {
-            $pesan = "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
-                "*Form Laba Disimpan (Dana Keluar)*\n".
-                "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n\n".
-                'Uraian :  '.$store->uraian."\n".
-                'Nilai :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
-                "Ditransfer ke rek:\n\n".
-                'Bank      : '.$store->bank."\n".
-                'Nama    : '.$store->nama_rek."\n".
-                'No. Rek : '.$store->no_rek."\n\n".
-                "==========================\n".
-                "Sisa Saldo Laba Simpan : \n".
-                'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
-                "Terima kasih 🙏🙏🙏\n";
-
-            $group->sendWa($group->nama_group, $pesan);
-        }
+        GroupWa::notify('kas-besar', $pesan);
 
         DB::commit();
 

@@ -2,13 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Rekening;
-use App\Services\StarSender;
-use App\Models\PesanWa;
-use App\Models\GroupWa;
 use App\Models\InvestorModal;
 use App\Models\KasBesar;
 use App\Models\KasProject;
+use App\Models\Rekening;
 use Illuminate\Http\Request;
 
 class FormDepositController extends Controller
@@ -34,7 +31,7 @@ class FormDepositController extends Controller
             'investor_modal_id' => 'required|exists:investor_modals,id',
         ]);
 
-        $db = new KasBesar();
+        $db = new KasBesar;
 
         $store = $db->deposit($data);
 
@@ -66,18 +63,17 @@ class FormDepositController extends Controller
             'investor_modal_id' => 'required|exists:investor_modals,id',
         ]);
 
-        $db = new KasBesar();
+        $db = new KasBesar;
         $modal = $db->modalInvestorTerakhir() * -1;
         $saldo = $db->saldoTerakhir();
 
         $data['nominal'] = str_replace('.', '', $data['nominal']);
 
-        if($modal < $data['nominal'] || $saldo < $data['nominal']){
+        if ($modal < $data['nominal'] || $saldo < $data['nominal']) {
             return redirect()->back()->with('error', 'Nominal Melebihi Modal Investor/Saldo !!');
         }
 
         $store = $db->withdraw($data);
-
 
         return redirect()->route('billing')->with($store['status'], $store['message']);
     }
@@ -97,12 +93,12 @@ class FormDepositController extends Controller
             'nominal' => 'required',
         ]);
 
-        $db = new KasBesar();
+        $db = new KasBesar;
         $saldo = $db->saldoTerakhir();
 
         $data['nominal'] = str_replace('.', '', $data['nominal']);
 
-        if($saldo < $data['nominal']){
+        if ($saldo < $data['nominal']) {
             return redirect()->back()->with('error', 'Saldo Kas Besar Tidak Mencukupi !!');
         }
 

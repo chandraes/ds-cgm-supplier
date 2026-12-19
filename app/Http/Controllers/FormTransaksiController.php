@@ -2,14 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Customer;
-use App\Models\KasProject;
-use App\Models\Project;
-use App\Services\StarSender;
 use App\Models\GroupWa;
 use App\Models\InvoiceTagihan;
 use App\Models\KasBesar;
-use App\Models\PesanWa;
+use App\Models\KasProject;
+use App\Models\Project;
 use App\Models\Rekening;
 use Illuminate\Http\Request;
 
@@ -18,10 +15,12 @@ class FormTransaksiController extends Controller
     public function index()
     {
         $project = Project::where('project_status_id', 1)->get();
+
         return view('billing.form-transaksi.keluar', [
             'project' => $project,
         ]);
     }
+
     public function tambah()
     {
         $project = Project::all();
@@ -44,12 +43,12 @@ class FormTransaksiController extends Controller
         ]);
 
         session(['project_id' => $data['project_id'],
-                'nama_rek' => $data['nama_rek'],
-                'no_rek' => $data['no_rek'],
-                'bank' => $data['bank']]);
+            'nama_rek' => $data['nama_rek'],
+            'no_rek' => $data['no_rek'],
+            'bank' => $data['bank']]);
 
-        $db = new KasProject();
-        $kb = new KasBesar();
+        $db = new KasProject;
+        $kb = new KasBesar;
         $nominalPpn = 0;
 
         $data['nominal'] = str_replace('.', '', $data['nominal']);
@@ -60,8 +59,7 @@ class FormTransaksiController extends Controller
 
         $saldo = $kb->saldoTerakhir();
 
-
-        if ($saldo < ($data['nominal']+ $nominalPpn)) {
+        if ($saldo < ($data['nominal'] + $nominalPpn)) {
             return redirect()->back()->with('error', 'Saldo Kas Besar tidak mencukupi. Saldo Kas Besar terakhir: Rp. '.number_format($saldo, 0, ',', '.'));
         }
         if ($data['ppn'] == 1) {
@@ -82,46 +80,35 @@ class FormTransaksiController extends Controller
         $profit = $inv->profit;
         $ppnMasukan = $inv->ppn_masukan;
 
-        $group = GroupWa::where('untuk', 'kas-besar')->first();
-
-        $pesan =    "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
+        $pesan = "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
                     "*Form Transaksi (Dana Keluar)*\n".
                     "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n\n".
-                    "Customer : ".$store->project->customer->singkatan."\n".
-                    "Project : "."*".$store->project->nama."*\n".
-                    "Uraian :  *".$store->uraian."*\n\n".
-                    "Nilai    :  *Rp. ".number_format($store->nominal, 0, ',', '.')."*\n\n".
+                    'Customer : '.$store->project->customer->singkatan."\n".
+                    'Project : '.'*'.$store->project->nama."*\n".
+                    'Uraian :  *'.$store->uraian."*\n\n".
+                    'Nilai    :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
                     "Ditransfer ke rek:\n\n".
-                    "Bank      : ".$store->bank."\n".
-                    "Nama    : ".$store->nama_rek."\n".
-                    "No. Rek : ".$store->no_rek."\n\n".
+                    'Bank      : '.$store->bank."\n".
+                    'Nama    : '.$store->nama_rek."\n".
+                    'No. Rek : '.$store->no_rek."\n\n".
                     "==========================\n".
                     "Sisa Saldo Kas Besar : \n".
-                    "Rp. ".number_format($store->saldo, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
                     "Total Modal Investor : \n".
-                    "Rp. ".number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
                     "Total Kas Project : \n".
-                    "Rp. ".number_format($sisa, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($sisa, 0, ',', '.')."\n\n".
                     "Total PPn Masukan : \n".
-                    "Rp. ".number_format($ppnMasukan, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($ppnMasukan, 0, ',', '.')."\n\n".
                     "Nilai Project : \n".
-                    "Rp. ".number_format($nilai, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($nilai, 0, ',', '.')."\n\n".
                     "Estimasi Profit Sementara : \n".
-                    "Rp. ".number_format($profit, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($profit, 0, ',', '.')."\n\n".
                     "Terima kasih 🙏🙏🙏\n";
 
-        //Tambahkan total pengeluaran project
+        // Tambahkan total pengeluaran project
 
-        $send = new StarSender($group->nama_group, $pesan);
-        $res = $send->sendGroup();
-
-        $status = ($res == 'true') ? 1 : 0;
-
-        PesanWa::create([
-            'pesan' => $pesan,
-            'tujuan' => $group->nama_group,
-            'status' => $status,
-        ]);
+        GroupWa::notify('kas-besar', $pesan);
 
         return redirect()->back()->with('success', 'Transaksi berhasil ditambahkan');
 
@@ -131,6 +118,7 @@ class FormTransaksiController extends Controller
     {
         $project = Project::where('project_status_id', 1)->get();
         $rekening = Rekening::where('untuk', 'kas-besar')->first();
+
         return view('billing.form-transaksi.masuk', [
             'project' => $project,
             'rekening' => $rekening,
@@ -147,7 +135,7 @@ class FormTransaksiController extends Controller
 
         session(['project_id' => $data['project_id']]);
 
-        $db = new KasProject();
+        $db = new KasProject;
 
         $store = $db->transaksiMasuk($data);
 
@@ -156,47 +144,34 @@ class FormTransaksiController extends Controller
         $nilai = $inv->nilai_tagihan;
         $profit = $inv->profit;
 
-
-        $group = GroupWa::where('untuk', 'kas-besar')->first();
-
-        $pesan =    "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n".
+        $pesan = "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n".
                     "*Form Transaksi (Dana Masuk)*\n".
                     "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n\n".
-                    "Project :  *".$store->project->nama."*\n".
-                    "Uraian : ".$store->uraian."\n\n".
-                    "Nilai    :  *Rp. ".number_format($store->nominal, 0, ',', '.')."*\n\n".
+                    'Project :  *'.$store->project->nama."*\n".
+                    'Uraian : '.$store->uraian."\n\n".
+                    'Nilai    :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
                     "Ditransfer ke rek:\n\n".
-                    "Bank      : ".$store->bank."\n".
-                    "Nama    : ".$store->nama_rek."\n".
-                    "No. Rek : ".$store->no_rek."\n\n".
+                    'Bank      : '.$store->bank."\n".
+                    'Nama    : '.$store->nama_rek."\n".
+                    'No. Rek : '.$store->no_rek."\n\n".
                     "==========================\n".
                     "Sisa Saldo Kas Besar : \n".
-                    "Rp. ".number_format($store->saldo, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
                     "Total Modal Investor : \n".
-                    "Rp. ".number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
                     "Total Kas Project : \n".
-                    "Rp. ".number_format($sisa, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($sisa, 0, ',', '.')."\n\n".
                     "Nilai Project : \n".
-                    "Rp. ".number_format($nilai, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($nilai, 0, ',', '.')."\n\n".
                     "Estimasi Profit Sementara : \n".
-                    "Rp. ".number_format($profit, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($profit, 0, ',', '.')."\n\n".
                     "Terima kasih 🙏🙏🙏\n";
 
-        //Tambahkan total pengeluaran project
+        // Tambahkan total pengeluaran project
 
-        $send = new StarSender($group->nama_group, $pesan);
-        $res = $send->sendGroup();
-
-        $status = ($res == 'true') ? 1 : 0;
-
-        PesanWa::create([
-            'pesan' => $pesan,
-            'tujuan' => $group->nama_group,
-            'status' => $status,
-        ]);
+        GroupWa::notify('kas-besar', $pesan);
 
         return redirect()->route('billing')->with('success', 'Transaksi berhasil ditambahkan');
 
     }
-
 }

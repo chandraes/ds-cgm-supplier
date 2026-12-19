@@ -8,7 +8,6 @@ use App\Http\Controllers\FormKasKecilController;
 use App\Http\Controllers\FormLabaSimpanController;
 use App\Http\Controllers\FormLainController;
 use App\Http\Controllers\FormTransaksiController;
-use App\Http\Controllers\HistoriController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\InvestorController;
 use App\Http\Controllers\InvestorModalController;
@@ -20,7 +19,6 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\RekapController;
 use App\Http\Controllers\RekeningController;
 use App\Http\Controllers\StatistikController;
-use App\Http\Controllers\WaController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -51,10 +49,7 @@ Route::group(['middleware' => ['auth']], function () {
         Route::prefix('pengaturan')->group(function () {
             Route::get('/', [PengaturanController::class, 'index_view'])->name('pengaturan');
 
-            Route::get('/wa', [WaController::class, 'wa'])->name('pengaturan.wa');
-            Route::get('/wa/get-wa-group', [WaController::class, 'get_group_wa'])->name('pengaturan.wa.get-group-wa');
-            Route::get('/wa/edit/{id}', [WaController::class, 'edit'])->name('pengaturan.wa.edit');
-            Route::patch('/wa/update/{id}', [WaController::class, 'update'])->name('pengaturan.wa.update');
+            // Grup notifikasi (pengaturan.wa*) dan histori pesan (pengaturan.histori*) disediakan package chandraes/ds-notification.
 
             Route::get('/akun', [PengaturanController::class, 'index'])->name('pengaturan.akun');
             Route::post('/akun/store', [PengaturanController::class, 'store'])->name('pengaturan.akun.store');
@@ -64,9 +59,6 @@ Route::group(['middleware' => ['auth']], function () {
             Route::post('/password-konfirmasi', [PengaturanController::class, 'password_konfirmasi'])->name('pengaturan.password-konfirmasi');
             Route::post('/password-konfirmasi/cek', [PengaturanController::class, 'password_konfirmasi_cek'])->name('pengaturan.password-konfirmasi-cek');
 
-            Route::get('/histori-pesan', [HistoriController::class, 'index'])->name('pengaturan.histori-pesan');
-            Route::post('/histori-pesan/resend/{pesanWa}', [HistoriController::class, 'resend'])->name('pengaturan.histori.resend');
-            Route::delete('/histori-pesan/delete-sended', [HistoriController::class, 'delete_sended'])->name('pengaturan.histori.delete-sended');
         });
         // END ROUTE PENGATURAN
 
