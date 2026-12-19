@@ -10,9 +10,7 @@ use App\Models\KasBesar;
 use App\Models\KasKecil;
 use App\Models\KasProject;
 use App\Models\LabaSimpan;
-use App\Models\PesanWa;
 use App\Models\Project;
-use App\Services\StarSender;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -281,8 +279,6 @@ class RekapController extends Controller
 
         $store = $db->voidKasKecil($kas->id);
 
-        $group = GroupWa::where('untuk', 'team')->first();
-
         $pesan = "==========================\n".
                     "*Form Void Kas Kecil*\n".
                     "==========================\n\n".
@@ -297,16 +293,7 @@ class RekapController extends Controller
                     'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
                     "Terima kasih 🙏🙏🙏\n";
 
-        $send = new StarSender($group->nama_group, $pesan);
-        $res = $send->sendGroup();
-
-        $status = ($res == 'true') ? 1 : 0;
-
-        PesanWa::create([
-            'pesan' => $pesan,
-            'tujuan' => $group->nama_group,
-            'status' => $status,
-        ]);
+        GroupWa::notify('team', $pesan);
 
         return redirect()->back()->with('success', 'Data berhasil di void');
     }

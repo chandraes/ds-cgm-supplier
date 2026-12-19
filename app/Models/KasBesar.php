@@ -3,15 +3,15 @@
 namespace App\Models;
 
 use App\Models\Legalitas\LegalitasDokumen;
-use App\Services\StarSender;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class KasBesar extends Model
 {
     use HasFactory;
+
     protected $guarded = ['id'];
 
     protected $appends = ['nf_nominal', 'tanggal', 'kode_deposit', 'kode_kas_kecil', 'nf_saldo', 'nf_modal_investor'];
@@ -38,7 +38,7 @@ class KasBesar extends Model
 
     public function getNfModalInvestorAttribute()
     {
-        return $this->modal_investor != null ?  number_format($this->modal_investor, 0, ',', '.') : 0;
+        return $this->modal_investor != null ? number_format($this->modal_investor, 0, ',', '.') : 0;
     }
 
     public function getNfSaldoAttribute()
@@ -83,8 +83,8 @@ class KasBesar extends Model
             ->orderBy('id', 'desc')
             ->first();
 
-        if (!$data) {
-        $data = $this->where('created_at', '<', Carbon::create($year, $month, 1))
+        if (! $data) {
+            $data = $this->where('created_at', '<', Carbon::create($year, $month, 1))
                 ->orderBy('id', 'desc')
                 ->first();
         }
@@ -115,40 +115,40 @@ class KasBesar extends Model
             $this->tambahModal($store->nominal, $store->investor_modal_id);
 
             $checkLegalitas = LegalitasDokumen::whereNotNull('tanggal_expired')
-            ->where('tanggal_expired', '<', Carbon::now()->addDays(45))->get();
+                ->where('tanggal_expired', '<', Carbon::now()->addDays(45))->get();
 
             $addPesan = '';
 
-            if($checkLegalitas->count() > 0){
+            if ($checkLegalitas->count() > 0) {
                 $addPesan = "\n==========================\nWARNING : \n";
                 $no = 1;
-                foreach($checkLegalitas as $legalitas){
-                    $addPesan .= $no++.". ".$legalitas->nama." - ".date('d-m-Y', strtotime($legalitas->tanggal_expired))."\n";
+                foreach ($checkLegalitas as $legalitas) {
+                    $addPesan .= $no++.'. '.$legalitas->nama.' - '.date('d-m-Y', strtotime($legalitas->tanggal_expired))."\n";
                 }
             }
 
-            $pesan =    "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n".
+            $pesan = "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n".
                         "*Form Permintaan Deposit*\n".
                         "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n\n".
-                        "*".$store->kode_deposit."*\n\n".
-                        "Investor : ".$store->investorModal->nama."\n".
-                        "Nilai :  *Rp. ".number_format($store->nominal, 0, ',', '.')."*\n\n".
+                        '*'.$store->kode_deposit."*\n\n".
+                        'Investor : '.$store->investorModal->nama."\n".
+                        'Nilai :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
                         "Ditransfer ke rek:\n\n".
-                        "Bank      : ".$store->bank."\n".
-                        "Nama    : ".$store->nama_rek."\n".
-                        "No. Rek : ".$store->no_rek."\n\n".
+                        'Bank      : '.$store->bank."\n".
+                        'Nama    : '.$store->nama_rek."\n".
+                        'No. Rek : '.$store->no_rek."\n\n".
                         "==========================\n".
                         "Sisa Saldo Kas Besar : \n".
-                        "Rp. ".number_format($store->saldo, 0, ',', '.')."\n\n".
+                        'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
                         "Total Modal Investor : \n".
-                        "Rp. ".number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
+                        'Rp. '.number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
                         "Terima kasih 🙏🙏🙏\n".
                         $addPesan;
 
             DB::commit();
 
             $result = [
-                'status' => "success",
+                'status' => 'success',
                 'message' => 'Berhasil menambahkan data',
                 'data' => $store,
             ];
@@ -158,26 +158,22 @@ class KasBesar extends Model
             DB::rollback();
 
             $result = [
-                'status' => "error",
+                'status' => 'error',
                 'message' => 'Gagal menambahkan data',
                 'data' => $th->getMessage(),
             ];
         }
 
-
-        $tujuan = GroupWa::where('untuk', 'kas-besar')->first()->nama_group;
-
-        $this->sendWa($tujuan, $pesan);
+        GroupWa::notify('kas-besar', $pesan);
 
         return $result;
     }
-
 
     public function withdraw($data)
     {
         $rekening = InvestorModal::find($data['investor_modal_id']);
 
-        $data['uraian'] = "Withdraw";
+        $data['uraian'] = 'Withdraw';
         $data['nominal'] = str_replace('.', '', $data['nominal']);
         $data['saldo'] = $this->saldoTerakhir() - $data['nominal'];
         $data['modal_investor'] = $data['nominal'];
@@ -198,55 +194,52 @@ class KasBesar extends Model
             DB::commit();
 
             $checkLegalitas = LegalitasDokumen::whereNotNull('tanggal_expired')
-            ->where('tanggal_expired', '<', Carbon::now()->addDays(45))->get();
+                ->where('tanggal_expired', '<', Carbon::now()->addDays(45))->get();
 
             $addPesan = '';
 
-            if($checkLegalitas->count() > 0){
+            if ($checkLegalitas->count() > 0) {
                 $addPesan = "\n==========================\nWARNING : \n";
                 $no = 1;
-                foreach($checkLegalitas as $legalitas){
-                    $addPesan .= $no++.". ".$legalitas->nama." - ".date('d-m-Y', strtotime($legalitas->tanggal_expired))."\n";
+                foreach ($checkLegalitas as $legalitas) {
+                    $addPesan .= $no++.'. '.$legalitas->nama.' - '.date('d-m-Y', strtotime($legalitas->tanggal_expired))."\n";
                 }
             }
 
-            $pesan =    "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
+            $pesan = "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
                         "*Form Pengembalian Deposit*\n".
                         "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n\n".
-                        "Investor : ".$store->investorModal->nama."\n".
-                        "Nilai :  *Rp. ".number_format($store->nominal, 0, ',', '.')."*\n\n".
+                        'Investor : '.$store->investorModal->nama."\n".
+                        'Nilai :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
                         "Ditransfer ke rek:\n\n".
-                        "Bank      : ".$store->bank."\n".
-                        "Nama    : ".$store->nama_rek."\n".
-                        "No. Rek : ".$store->no_rek."\n\n".
+                        'Bank      : '.$store->bank."\n".
+                        'Nama    : '.$store->nama_rek."\n".
+                        'No. Rek : '.$store->no_rek."\n\n".
                         "==========================\n".
                         "Sisa Saldo Kas Besar : \n".
-                        "Rp. ".number_format($store->saldo, 0, ',', '.')."\n\n".
+                        'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
                         "Total Modal Investor : \n".
-                        "Rp. ".number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
+                        'Rp. '.number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
                         "Terima kasih 🙏🙏🙏\n".
                         $addPesan;
 
             $result = [
-                'status' => "success",
+                'status' => 'success',
                 'message' => 'Berhasil menambahkan data',
                 'data' => $store,
             ];
 
         } catch (\Throwable $th) {
 
-                DB::rollback();
-                $result = [
-                    'status' => "error",
-                    'message' => 'Gagal menambahkan data',
-                    'data' => $th->getMessage(),
-                ];
+            DB::rollback();
+            $result = [
+                'status' => 'error',
+                'message' => 'Gagal menambahkan data',
+                'data' => $th->getMessage(),
+            ];
         }
 
-
-        $tujuan = GroupWa::where('untuk', 'kas-besar')->first()->nama_group;
-
-        $this->sendWa($tujuan, $pesan);
+        GroupWa::notify('kas-besar', $pesan);
 
         return $result;
     }
@@ -297,25 +290,11 @@ class KasBesar extends Model
         return $store;
     }
 
-    private function sendWa($tujuan, $pesan)
-    {
-        $send = new StarSender($tujuan, $pesan);
-        $res = $send->sendGroup();
-
-        $status = ($res == 'true') ? 1 : 0;
-
-        PesanWa::create([
-            'pesan' => $pesan,
-            'tujuan' => $tujuan,
-            'status' => $status,
-        ]);
-    }
-
     private function tambahModal($nominal, $investor_id)
     {
         $investor = InvestorModal::find($investor_id);
         $investor->update([
-            'modal' => $investor->modal + $nominal
+            'modal' => $investor->modal + $nominal,
         ]);
 
         $this->hitungPersentase();
@@ -325,7 +304,7 @@ class KasBesar extends Model
     {
         $investor = InvestorModal::find($investor_id);
         $investor->update([
-            'modal' => $investor->modal - $nominal
+            'modal' => $investor->modal - $nominal,
         ]);
 
         $this->hitungPersentase();
@@ -360,11 +339,10 @@ class KasBesar extends Model
         $d = [];
         $pesan = [];
 
-        foreach($investor as $i)
-        {
+        foreach ($investor as $i) {
             if ($i->persentase > 0) {
                 $d[] = [
-                    'uraian' => 'Withdraw '. $i->nama,
+                    'uraian' => 'Withdraw '.$i->nama,
                     'nominal' => $data['nominal'] * $i->persentase / 100,
                     'jenis' => 0,
                     'investor_modal_id' => $i->id,
@@ -385,10 +363,9 @@ class KasBesar extends Model
         try {
             DB::beginTransaction();
 
-            $db = new KasBesar();
+            $db = new KasBesar;
 
-            foreach($d as $data)
-            {
+            foreach ($d as $data) {
                 $store = $db->create([
                     'uraian' => $data['uraian'],
                     'nominal' => $data['nominal'],
@@ -407,17 +384,17 @@ class KasBesar extends Model
                 $pesan[] = "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
                             "*Form Pengembalian Deposit*\n".
                             "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n\n".
-                            "Investor : ".$store->investorModal->nama."\n".
-                            "Nilai :  *Rp. ".number_format($store->nominal, 0, ',', '.')."*\n\n".
+                            'Investor : '.$store->investorModal->nama."\n".
+                            'Nilai :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
                             "Ditransfer ke rek:\n\n".
-                            "Bank      : ".$store->bank."\n".
-                            "Nama    : ".$store->nama_rek."\n".
-                            "No. Rek : ".$store->no_rek."\n\n".
+                            'Bank      : '.$store->bank."\n".
+                            'Nama    : '.$store->nama_rek."\n".
+                            'No. Rek : '.$store->no_rek."\n\n".
                             "==========================\n".
                             "Sisa Saldo Kas Besar : \n".
-                            "Rp. ".number_format($store->saldo, 0, ',', '.')."\n\n".
+                            'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
                             "Total Modal Investor : \n".
-                            "Rp. ".number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
+                            'Rp. '.number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
                             "Terima kasih 🙏🙏🙏\n";
 
             }
@@ -425,7 +402,7 @@ class KasBesar extends Model
             DB::commit();
 
             $result = [
-                'status' => "success",
+                'status' => 'success',
                 'message' => 'Berhasil menambahkan data',
             ];
 
@@ -434,7 +411,7 @@ class KasBesar extends Model
             DB::rollback();
 
             $result = [
-                'status' => "error",
+                'status' => 'error',
                 'message' => $th->getMessage(),
             ];
 
@@ -442,11 +419,8 @@ class KasBesar extends Model
 
         }
 
-        $tujuan = GroupWa::where('untuk', 'kas-besar')->first()->nama_group;
-
-        foreach($pesan as $p)
-        {
-            $this->sendWa($tujuan, $p);
+        foreach ($pesan as $p) {
+            GroupWa::notify('kas-besar', $p);
         }
 
         return $result;
@@ -457,7 +431,6 @@ class KasBesar extends Model
     {
 
         $nominal = str_replace('.', '', $nominal);
-
 
         $persenInvestor = Investor::where('nama', 'investor')->first()->persentase;
         $persenPengelola = Investor::where('nama', 'pengelola')->first()->persentase;
@@ -483,38 +456,37 @@ class KasBesar extends Model
         try {
 
             $store = $this->create([
-                        'uraian' => 'PPN Masukan Susulan Pengelola',
-                        'nominal' => $nominalPengelola,
-                        'saldo' => $this->saldoTerakhir() - $nominalPengelola,
-                        'modal_investor_terakhir' => $this->modalInvestorTerakhir(),
-                        'jenis' => 0,
-                        'no_rek' => $rekeningPengelola->no_rek,
-                        'bank' => $rekeningPengelola->bank,
-                        'nama_rek' => $rekeningPengelola->nama_rek,
-                    ]);
+                'uraian' => 'PPN Masukan Susulan Pengelola',
+                'nominal' => $nominalPengelola,
+                'saldo' => $this->saldoTerakhir() - $nominalPengelola,
+                'modal_investor_terakhir' => $this->modalInvestorTerakhir(),
+                'jenis' => 0,
+                'no_rek' => $rekeningPengelola->no_rek,
+                'bank' => $rekeningPengelola->bank,
+                'nama_rek' => $rekeningPengelola->nama_rek,
+            ]);
 
-            $p1 =   "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
+            $p1 = "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
                     "*PPN Masukan Susulan*\n".
                     "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n\n".
-                    "Uraian : ".$store['uraian']."\n\n".
-                    "Nilai :  *Rp. ".number_format($store['nominal'], 0, ',', '.')."*\n\n".
+                    'Uraian : '.$store['uraian']."\n\n".
+                    'Nilai :  *Rp. '.number_format($store['nominal'], 0, ',', '.')."*\n\n".
                     "Ditransfer ke rek:\n\n".
-                    "Bank      : ".$rekeningPengelola->bank."\n".
-                    "Nama    : ".$rekeningPengelola->nama_rek."\n".
-                    "No. Rek : ".$rekeningPengelola->no_rek."\n\n".
+                    'Bank      : '.$rekeningPengelola->bank."\n".
+                    'Nama    : '.$rekeningPengelola->nama_rek."\n".
+                    'No. Rek : '.$rekeningPengelola->no_rek."\n\n".
                     "==========================\n".
                     "Sisa Saldo Kas Besar : \n".
-                    "Rp. ".number_format($store->saldo, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
                     "Total Modal Investor : \n".
-                    "Rp. ".number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
+                    'Rp. '.number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
                     "Terima kasih 🙏🙏🙏\n";
 
             array_push($pesan, $p1);
 
-            foreach($investor as $i)
-            {
+            foreach ($investor as $i) {
                 $pembagian[] = [
-                    'uraian' => 'PPn Masukan Susulan '. $i->nama,
+                    'uraian' => 'PPn Masukan Susulan '.$i->nama,
                     'nominal' => $nominalInvestor * $i->persentase / 100,
                     'jenis' => 0,
                     'investor_modal_id' => $i->id,
@@ -531,8 +503,7 @@ class KasBesar extends Model
                 $pembagian[0]['nominal'] += $nominalInvestor - $total;
             }
 
-            foreach($pembagian as $p)
-            {
+            foreach ($pembagian as $p) {
                 $store = $this->create([
                     'uraian' => $p['uraian'],
                     'nominal' => $p['nominal'],
@@ -545,20 +516,20 @@ class KasBesar extends Model
                     'modal_investor_terakhir' => $this->modalInvestorTerakhir(),
                 ]);
 
-                $p2 =   "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
+                $p2 = "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
                         "*PPN Masukan Susulan*\n".
                         "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n\n".
-                        "Uraian : ".$store->uraian."\n".
-                        "Nilai :  *Rp. ".number_format($store->nominal, 0, ',', '.')."*\n\n".
+                        'Uraian : '.$store->uraian."\n".
+                        'Nilai :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
                         "Ditransfer ke rek:\n\n".
-                        "Bank      : ".$store->bank."\n".
-                        "Nama    : ".$store->nama_rek."\n".
-                        "No. Rek : ".$store->no_rek."\n\n".
+                        'Bank      : '.$store->bank."\n".
+                        'Nama    : '.$store->nama_rek."\n".
+                        'No. Rek : '.$store->no_rek."\n\n".
                         "==========================\n".
                         "Sisa Saldo Kas Besar : \n".
-                        "Rp. ".number_format($store->saldo, 0, ',', '.')."\n\n".
+                        'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
                         "Total Modal Investor : \n".
-                        "Rp. ".number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
+                        'Rp. '.number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
                         "Terima kasih 🙏🙏🙏\n";
 
                 array_push($pesan, $p2);
@@ -566,8 +537,6 @@ class KasBesar extends Model
             }
 
             DB::commit();
-
-
 
         } catch (\Throwable $th) {
 
@@ -579,18 +548,14 @@ class KasBesar extends Model
             ];
         }
 
-        $tujuan = GroupWa::where('untuk', 'kas-besar')->first()->nama_group;
-
-        foreach($pesan as $p)
-        {
-            $this->sendWa($tujuan, $p);
+        foreach ($pesan as $p) {
+            GroupWa::notify('kas-besar', $p);
         }
 
         return [
             'status' => 'success',
             'message' => 'Berhasil menambahkan data',
         ];
-
 
     }
 }

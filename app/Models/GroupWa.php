@@ -2,29 +2,14 @@
 
 namespace App\Models;
 
-use App\Services\StarSender;
+use Ds\Notification\Models\NotificationGroup;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 
-class GroupWa extends Model
+/**
+ * Grup tujuan notifikasi per kategori (kolom `untuk`). Logika kirim WhatsApp/Telegram
+ * ada di package chandraes/ds-notification; gunakan GroupWa::notify('kas-besar', $pesan).
+ */
+class GroupWa extends NotificationGroup
 {
     use HasFactory;
-    protected $guarded = [];
-
-    public function sendWa($tujuan, $pesan)
-    {
-        $storeWa = PesanWa::create([
-            'pesan' => $pesan,
-            'tujuan' => $tujuan,
-            'status' => 0,
-        ]);
-
-        $send = new StarSender($tujuan, $pesan);
-        $res = $send->sendGroup();
-
-        if ($res == 'true') {
-            $storeWa->update(['status' => 1]);
-        }
-
-    }
 }

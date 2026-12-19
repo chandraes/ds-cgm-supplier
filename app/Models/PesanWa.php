@@ -2,21 +2,18 @@
 
 namespace App\Models;
 
+use Ds\Notification\Models\NotificationMessage;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 
-class PesanWa extends Model
+/**
+ * Histori notifikasi per kanal. Status kirim dikelola package chandraes/ds-notification.
+ */
+class PesanWa extends NotificationMessage
 {
     use HasFactory;
 
-    protected $fillable = [
-        'pesan',
-        'tujuan',
-        'status',
-    ];
-
-    public function short_pesan()
+    public function short_pesan(): string
     {
-        return substr($this->pesan, 0, 100) . '.............';
+        return substr($this->pesan, 0, 100).'.............';
     }
 }

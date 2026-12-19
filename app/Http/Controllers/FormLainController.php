@@ -2,15 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Rekening;
-use App\Models\KasBesar;
-use App\Models\KasSupplier;
-use App\Models\Transaksi;
-use App\Models\InvoicePpn;
 use App\Models\GroupWa;
-use App\Models\PesanWa;
-use App\Models\Project;
-use App\Services\StarSender;
+use App\Models\KasBesar;
+use App\Models\Rekening;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -38,35 +32,23 @@ class FormLainController extends Controller
 
         $store = $db->lainMasuk($data);
 
-        $group = GroupWa::where('untuk', 'kas-besar')->first();
-
-        $pesan ="🔵🔵🔵🔵🔵🔵🔵🔵🔵\n".
+        $pesan = "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n".
                 "*Form Lain2 (Dana Masuk)*\n".
                 "🔵🔵🔵🔵🔵🔵🔵🔵🔵\n\n".
-                "Uraian :  ".$store->uraian."\n".
-                "Nilai :  *Rp. ".number_format($store->nominal, 0, ',', '.')."*\n\n".
+                'Uraian :  '.$store->uraian."\n".
+                'Nilai :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
                 "Ditransfer ke rek:\n\n".
-                "Bank      : ".$store->bank."\n".
-                "Nama    : ".$store->nama_rek."\n".
-                "No. Rek : ".$store->no_rek."\n\n".
+                'Bank      : '.$store->bank."\n".
+                'Nama    : '.$store->nama_rek."\n".
+                'No. Rek : '.$store->no_rek."\n\n".
                 "==========================\n".
                 "Sisa Saldo Kas Besar : \n".
-                "Rp. ".number_format($store->saldo, 0, ',', '.')."\n\n".
+                'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
                 "Total Modal Investor : \n".
-                "Rp. ".number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
+                'Rp. '.number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
                 "Terima kasih 🙏🙏🙏\n";
 
-        $send = new StarSender($group->nama_group, $pesan);
-        $res = $send->sendGroup();
-
-
-        $status = ($res == 'true') ? 1 : 0;
-
-        PesanWa::create([
-            'pesan' => $pesan,
-            'tujuan' => $group->nama_group,
-            'status' => $status,
-        ]);
+        GroupWa::notify('kas-besar', $pesan);
 
         DB::commit();
 
@@ -101,35 +83,23 @@ class FormLainController extends Controller
 
         $store = $db->lainKeluar($data);
 
-        $group = GroupWa::where('untuk', 'kas-besar')->first();
-        
-        $pesan ="🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
+        $pesan = "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
                 "*Form Lain2 (Dana Keluar)*\n".
                  "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n\n".
-                 "Uraian :  ".$data['uraian']."\n".
-                 "Nilai :  *Rp. ".number_format($store->nominal, 0, ',', '.')."*\n\n".
+                 'Uraian :  '.$data['uraian']."\n".
+                 'Nilai :  *Rp. '.number_format($store->nominal, 0, ',', '.')."*\n\n".
                  "Ditransfer ke rek:\n\n".
-                "Bank      : ".$store->bank."\n".
-                "Nama    : ".$store->nama_rek."\n".
-                "No. Rek : ".$store->no_rek."\n\n".
+                'Bank      : '.$store->bank."\n".
+                'Nama    : '.$store->nama_rek."\n".
+                'No. Rek : '.$store->no_rek."\n\n".
                 "==========================\n".
                 "Sisa Saldo Kas Besar : \n".
-                "Rp. ".number_format($store->saldo, 0, ',', '.')."\n\n".
+                'Rp. '.number_format($store->saldo, 0, ',', '.')."\n\n".
                 "Total Modal Investor : \n".
-                "Rp. ".number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
+                'Rp. '.number_format($store->modal_investor_terakhir, 0, ',', '.')."\n\n".
                 "Terima kasih 🙏🙏🙏\n";
 
-        $send = new StarSender($group->nama_group, $pesan);
-        $res = $send->sendGroup();
-
-
-        $status = ($res == 'true') ? 1 : 0;
-
-        PesanWa::create([
-            'pesan' => $pesan,
-            'tujuan' => $group->nama_group,
-            'status' => $status,
-        ]);
+        GroupWa::notify('kas-besar', $pesan);
 
         DB::commit();
 

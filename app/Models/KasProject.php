@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Services\StarSender;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -180,8 +179,6 @@ class KasProject extends Model
         $sisa = $this->sisaTerakhir($store->project_id);
         $ppnMasukan = $inv->ppn_masukan;
 
-        $group = GroupWa::where('untuk', 'kas-besar')->first()->nama_group;
-
         $pesan = "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n".
                     "*Form Transaksi (Dana Keluar)*\n".
                     "🔴🔴🔴🔴🔴🔴🔴🔴🔴\n\n".
@@ -208,7 +205,7 @@ class KasProject extends Model
                     'Rp. '.number_format($profit, 0, ',', '.')."\n\n".
                     "Terima kasih 🙏🙏🙏\n";
 
-        $this->sendWa($group, $pesan);
+        GroupWa::notify('kas-besar', $pesan);
 
         $result = [
             'status' => 'success',
@@ -311,8 +308,6 @@ class KasProject extends Model
 
         $sisaTerakhir = $kp->sisaTerakhir($kasProject->project_id);
 
-        $group = GroupWa::where('untuk', 'kas-besar')->first()->nama_group;
-
         $inv = InvoiceTagihan::where('project_id', $kasProject->project_id)->first();
         $nilai = $inv->nilai_tagihan;
         $profit = $inv->profit;
@@ -369,7 +364,7 @@ class KasProject extends Model
 
         }
 
-        $this->sendWa($group, $pesan);
+        GroupWa::notify('kas-besar', $pesan);
 
         $result = [
             'status' => 'success',
@@ -431,8 +426,6 @@ class KasProject extends Model
 
             return $result;
         }
-
-        $group = GroupWa::where('untuk', 'kas-besar')->first()->nama_group;
         $inv = InvoiceTagihan::where('project_id', $kasProject->project_id)->first();
         $nilai = $inv->nilai_tagihan;
         $profit = $inv->profit;
@@ -465,7 +458,7 @@ class KasProject extends Model
                     'Rp. '.number_format($profit, 0, ',', '.')."\n\n".
                     "Terima kasih 🙏🙏🙏\n";
 
-        $this->sendWa($group, $pesan);
+        GroupWa::notify('kas-besar', $pesan);
 
         $result = [
             'status' => 'success',
@@ -473,25 +466,6 @@ class KasProject extends Model
         ];
 
         return $result;
-
-    }
-
-    private function sendWa($tujuan, $pesan)
-    {
-        $store = PesanWa::create([
-            'pesan' => $pesan,
-            'tujuan' => $tujuan,
-            'status' => 0,
-        ]);
-
-        $send = new StarSender($tujuan, $pesan);
-        $res = $send->sendGroup();
-
-        $status = ($res == 'true') ? 1 : 0;
-
-        $store->update([
-            'status' => $status,
-        ]);
 
     }
 }
