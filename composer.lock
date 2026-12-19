@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "60cc21793067cf5525bb183efdd6642b",
+    "content-hash": "1b20dcc0f4d0d2fbd111bc2e11c5384b",
     "packages": [
         {
             "name": "barryvdh/laravel-dompdf",
@@ -225,7 +225,7 @@
             "version": "dev-main",
             "source": {
                 "type": "git",
-                "url": "git@github.com:chandraes/ds-notification.git",
+                "url": "https://github.com/chandraes/ds-notification.git",
                 "reference": "30f0d0022f03fc852c618da7abdfbbabf8a4afcf"
             },
             "dist": {
@@ -270,10 +270,6 @@
                 "proprietary"
             ],
             "description": "Notifikasi grup WhatsApp (StarSender) dan Telegram dengan antrean untuk aplikasi DS Groups.",
-            "support": {
-                "source": "https://github.com/chandraes/ds-notification/tree/main",
-                "issues": "https://github.com/chandraes/ds-notification/issues"
-            },
             "time": "2026-12-19T16:02:12+00:00"
         },
         {

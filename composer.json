@@ -60,7 +60,10 @@
     },
     "config": {
         "optimize-autoloader": true,
-        "preferred-install": "dist",
+        "preferred-install": {
+            "chandraes/*": "source",
+            "*": "dist"
+        },
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
@@ -72,6 +75,7 @@
     "repositories": [{
         "name": "ds-notification",
         "type": "vcs",
-        "url": "https://github.com/chandraes/ds-notification.git"
+        "url": "https://github.com/chandraes/ds-notification.git",
+        "no-api": true
     }]
 }
